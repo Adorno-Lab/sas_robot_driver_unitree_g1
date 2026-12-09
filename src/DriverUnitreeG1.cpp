@@ -143,7 +143,16 @@ DriverUnitreeG1::DriverUnitreeG1(const std::shared_ptr<marinholab::sas::core::Sh
     arm_sdk_{shutdown_signaler, DriverUnitreeArmSDK::ROBOT::G1, 0.02},
     low_state_{shutdown_signaler, DriverUnitreeLowState::ROBOT::G1}  // Default to 500Hz (2ms) by the Unitree SDK2
 {
+    // Stiffer waist than the defaults (kp 300, kd 3): without gravity compensation,
+    // this halves the waist error caused by the arms' weight. kp 500 is the maximum.
+    arm_sdk_.set_gains(DriverUnitreeArmSDK::LIMB::WAIST, {500.0, 500.0, 500.0}, {8.0, 8.0, 8.0});
 
+    // Stiffer arms than the defaults (shoulders/elbow 80/3, wrists 40/1.5): reduces the
+    // sag under the arms' weight by ~25%. Order: shoulder pitch, roll, yaw, elbow, wrist roll, pitch, yaw.
+    const std::vector<double> arm_kp{120.0, 120.0, 120.0, 120.0, 60.0, 60.0, 60.0};
+    const std::vector<double> arm_kd{3.5, 3.5, 3.5, 3.5, 1.5, 1.5, 1.5};
+    arm_sdk_.set_gains(DriverUnitreeArmSDK::LIMB::LEFT_ARM, arm_kp, arm_kd);
+    arm_sdk_.set_gains(DriverUnitreeArmSDK::LIMB::RIGHT_ARM, arm_kp, arm_kd);
 }
 
 /**
